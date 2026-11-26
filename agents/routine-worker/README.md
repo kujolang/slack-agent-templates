@@ -40,8 +40,10 @@ outside the repository with owner-only permissions. It must contain
 5. Add your bot to a channel and mention it. Expect a reply in the same thread.
    Open `/setup` on your Worker to see the model-backed delivery result.
 
-The first authorized mention selects the channel. Only mentions from the
-installer in that channel can trigger model replies. The default cap is 100
+The first accepted mention from the installer selects the channel. Subsequent
+model replies require a mention from that installer in the selected channel.
+The Worker ignores mentions created before the current Slack installation.
+Use the same `workers.dev` address for setup, OAuth, and events. The default cap is 100
 model attempts per rolling day. Set `KUJO_DAILY_REPLIES` to an integer from 1 to
 250 to change it. Cloudflare account quotas can apply first.
 

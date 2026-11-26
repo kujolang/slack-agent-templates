@@ -10,7 +10,7 @@ const namePattern=/^[\p{L}\p{N}][\p{L}\p{N} _-]{0,34}$/u;
 const cloudPattern=/^[a-z0-9-]+\.[a-z0-9-]+\.workers\.dev$/u;
 
 export function customerOrigin(request,override) {
-  const url=new URL(override??request.url);
+  const url=new URL(request.url);
   requireValue(url.protocol==='https:' && cloudPattern.test(url.host) && !url.username && !url.password
     && (override===undefined || override===url.origin),'invalid-cloudflare-origin');
   return url.origin;

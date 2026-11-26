@@ -107,10 +107,10 @@ export class SlackCustomer extends SlackHosted {
     const url=new URL(request.url);
     const path=url.pathname;
     const setup=path==='/setup'||path.startsWith('/setup/');
-    if(path!=='/'&&!setup)return this.preview ? this.handle(request) : missing();
     let origin;
     try{origin=customerOrigin(request,this.env.KUJO_PUBLIC_ORIGIN);}catch{return missing();}
     if(this.origin && origin!==this.origin)return missing();
+    if(path!=='/'&&!setup)return this.preview ? this.handle(request) : missing();
     if(path==='/')return request.method==='GET'?redirect('/setup'):missing();
     if(path==='/setup/login' && request.method==='POST'){
       try {

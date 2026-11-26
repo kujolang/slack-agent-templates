@@ -2,7 +2,7 @@ import {createCipheriv,createDecipheriv,createHash,randomBytes,randomUUID} from 
 import {createCollaboration} from './core-runtime.mjs';
 import {slackOAuth} from './connectors/slack-oauth.mjs';
 import {slackEvent,slackAgentTransport,verifySlackRequest} from './connectors/slack.mjs';
-import {digest,HOST,Rejected,requireValue} from './protocol.mjs';
+import {body,digest,HOST,Rejected,requireValue} from './protocol.mjs';
 import {runTeamReview} from './hosts/team-review.mjs';
 import {catalogInvite} from './slack-catalog-page.mjs';
 import {slackPilotInvites} from './slack-pilot-invites.mjs';
@@ -203,18 +203,28 @@ export function slackPreview({store, origin, key, apps, propose, pilotCatalog, s
           });
         }
       }else if(record && payload.event?.type==='app_mention'){
-        const input=slackEvent(payload,{appId,teamId:app.teamId,botUserId:record.botUserId});
-        const mention=new RegExp('^<@'+record.botUserId+'>\\s*','u');
-        if(!input.ignored && input.subject===app.installerId && /^[CG][A-Z0-9]+$/.test(input.room)
-          && mention.test(payload.event.text??'') && input.text?.trim()){
-          let room=boundRoom(app,record);
-          if (app.activateOnMention && !room) {
-            const linked={...record,channel:input.room};
-            core.allowRoom(record.workspace,{connection,room:linked.channel,defaultAgent:app.profileId,publish:true});
-            put('slack-preview-installation',app.teamId,app.id,{...linked,token:seal(app,linked,unseal(app,record))});
-            room=linked.channel;
+        const {event}=payload;
+        // The signed request can be retried after a reinstall. The message's own
+        // timestamp identifies its enrollment epoch even in an older thread.
+        if(typeof event.ts==='string' && /^\d{10}\.\d{6}$/u.test(event.ts)
+          && Number(event.ts.slice(0,10))*1000+Number(event.ts.slice(11,14))>=record.installedAt){
+          const input=slackEvent(payload,{appId,teamId:app.teamId,botUserId:record.botUserId});
+          const mention=new RegExp('^<@'+record.botUserId+'>\\s*','u');
+          if(!input.ignored && input.subject===app.installerId && /^[CG][A-Z0-9]+$/.test(input.room)
+            && typeof event.text==='string' && mention.test(event.text) && input.text?.trim()){
+            const room=boundRoom(app,record);
+            const request={...input,type:'task.request'};
+            if(app.activateOnMention && !room){
+              body(input.text);
+              const linked={...record,channel:input.room};
+              const sealed={...linked,token:seal(app,linked,unseal(app,record))};
+              core.allowRoom(record.workspace,{connection,room:linked.channel,defaultAgent:app.profileId,publish:true});
+              core.inbound(record.workspace,connection,request);
+              put('slack-preview-installation',app.teamId,app.id,sealed);
+            }else if(input.room===room){
+              core.inbound(record.workspace,connection,request);
+            }
           }
-          if(input.room===room)core.inbound(record.workspace,connection,{...input,type:'task.request'});
         }
       }
       return reply(res,200,'{"ok":true}','application/json');
