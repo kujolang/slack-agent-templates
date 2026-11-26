@@ -1,0 +1,19 @@
+{
+  "name": "kujo-slack-ai-search-visibility-analyst",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "deploy": "wrangler deploy",
+    "dry-run": "wrangler deploy --dry-run"
+  },
+  "devDependencies": {
+    "wrangler": "4.166.0"
+  },
+  "cloudflare": {
+    "bindings": {
+      "KUJO_SETUP_KEY": {
+        "description": "Create and save a private 64-character lowercase hex key. For example, run openssl rand -hex 32. You will enter it on your Worker’s private setup page."
+      }
+    }
+  }
+}

@@ -1,0 +1,23 @@
+name = "kujo-slack-commissioning-editor"
+main = "workers/slack-pilot/customer.mjs"
+compatibility_date = "2026-11-22"
+compatibility_flags = ["nodejs_compat"]
+workers_dev = true
+preview_urls = false
+
+[observability]
+enabled = false
+
+[ai]
+binding = "AI"
+
+[[durable_objects.bindings]]
+name = "PILOT"
+class_name = "SlackCustomer"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["SlackCustomer"]
+
+[triggers]
+crons = ["*/5 * * * *"]
