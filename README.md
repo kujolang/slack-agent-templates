@@ -6,6 +6,11 @@ Each template is a complete Worker with its own setup guide. It responds to the
 installer in one Slack channel. See [the Kujo agent catalog](https://agents.kujolang.ai/agents/)
 for role descriptions.
 
+Each template includes its own dependency lock. Use `npm ci` in the agent
+directory to install the pinned dependencies and `npm run dry-run` to check
+the Worker bundle locally. Run `node --test tests/*.test.mjs` from the repository
+root to check catalog metadata, runtime consistency, and the Slack connector.
+
 | Agent | Deploy | Instructions |
 | --- | --- | --- |
 | Backend Developer | [Deploy to Cloudflare](https://deploy.workers.cloudflare.com/?url=https%3A%2F%2Fgithub.com%2Fkujolang%2Fslack-agent-templates%2Ftree%2Fmain%2Fagents%2Fbackend-developer) | [Setup guide](agents/backend-developer/README.md) |

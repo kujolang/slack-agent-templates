@@ -1,0 +1,25 @@
+name: Verify Slack templates
+on:
+  push:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  templates:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version: '26.13.1'
+      - run: node --test tests/*.test.mjs
+      - name: Build a locked Worker bundle without deploying
+        working-directory: agents/backend-developer
+        env:
+          WRANGLER_SEND_METRICS: 'false'
+        run: |
+          npm ci --ignore-scripts --no-audit --no-fund
+          npm run dry-run -- --outdir "$RUNNER_TEMP/slack-worker"
