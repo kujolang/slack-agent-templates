@@ -28,10 +28,12 @@ export async function jsonResponse(response, maxBytes = 2_000_000) {
     await reader.cancel().catch(() => {});
     reader.releaseLock();
   }
-  return JSON.parse(Buffer.concat(parts).toString('utf8'));
+  return JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(Buffer.concat(parts,length)));
 }
 
 export function retryAfter(response) {
-  const seconds = Number(response.headers.get('Retry-After'));
-  return {state:'retry', retryMs:Math.max(1000, (seconds || 1) * 1000)};
+  const seconds=Number(response.headers.get('Retry-After'));
+  const milliseconds=Math.ceil(seconds*1000);
+  if(!Number.isSafeInteger(milliseconds) || seconds<0)return {state:'dead'};
+  return {state:'retry',retryMs:Math.max(1000,milliseconds)};
 }

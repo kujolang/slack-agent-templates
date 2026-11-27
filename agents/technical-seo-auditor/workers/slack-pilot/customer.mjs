@@ -12,26 +12,37 @@ const redirect=(location,extra={})=>new Response(null,{status:303,headers:{...he
 const missing=()=>new Response('Not found',{status:404,headers});
 const stateKey='slack-customer-setup/v1';
 const profilePath='/agents/'+catalog.slug+'/';
+const hasSetupKey=env=>/^[a-f0-9]{64}$/u.test(env.KUJO_SETUP_KEY);
 
 function screen(title,content,status=200) {
   return new Response(slackSetupPage(title,content,catalog.files),{status,headers:{...headers,'content-type':'text/html; charset=utf-8'}});
 }
 
 async function readForm(request,origin) {
+  const contentType=request.headers.get('content-type')?.split(';',1)[0].trim().toLowerCase();
   requireValue(request.headers.get('origin')===origin
-    && request.headers.get('content-type')?.startsWith('application/x-www-form-urlencoded'),'invalid-setup-form');
+    && contentType==='application/x-www-form-urlencoded'
+    && Number(request.headers.get('content-length'))<=8192,'invalid-setup-form');
   const reader=request.body?.getReader();
   requireValue(reader,'invalid-setup-form');
-  const decoder=new TextDecoder();
-  let source='',bytes=0;
-  for(;;){
-    const chunk=await reader.read();
-    if(chunk.done)break;
-    bytes+=chunk.value.length;
-    if(bytes>8192){await reader.cancel();throw new Rejected('invalid-setup-form');}
-    source+=decoder.decode(chunk.value,{stream:true});
+  try{
+    const decoder=new TextDecoder('utf-8',{fatal:true});
+    let source='',bytes=0;
+    for(;;){
+      const chunk=await reader.read();
+      if(chunk.done)break;
+      bytes+=chunk.value.length;
+      requireValue(bytes<=8192,'invalid-setup-form');
+      source+=decoder.decode(chunk.value,{stream:true});
+    }
+    const form=new URLSearchParams(source+decoder.decode());
+    const fields=[...form.keys()];
+    requireValue(new Set(fields).size===fields.length,'invalid-setup-form');
+    return form;
+  }finally{
+    await reader.cancel().catch(()=>{});
+    reader.releaseLock();
   }
-  return new URLSearchParams(source+decoder.decode());
 }
 
 export class SlackCustomer extends SlackHosted {
@@ -177,9 +188,9 @@ export class SlackCustomer extends SlackHosted {
 
 export default {
   fetch(request,env){
-    if(!/^[a-f0-9]{64}$/u.test(env.KUJO_SETUP_KEY))return screen('Finish Cloudflare setup',
+    if(!hasSetupKey(env))return screen('Finish Cloudflare setup',
       '<p>Add the <strong>KUJO_SETUP_KEY</strong> secret to this Worker, then open this page again.</p>',503);
     return env.PILOT.getByName('slack-customer-v1').fetch(request);
   },
-  scheduled(_event,env,ctx){if(env.KUJO_SETUP_KEY)ctx.waitUntil(env.PILOT.getByName('slack-customer-v1').reconcile());},
+  scheduled(_event,env,ctx){if(hasSetupKey(env))ctx.waitUntil(env.PILOT.getByName('slack-customer-v1').reconcile());},
 };

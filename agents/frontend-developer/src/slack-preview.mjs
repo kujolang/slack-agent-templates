@@ -269,6 +269,10 @@ export function slackPreview({store, origin, key, apps, propose, pilotCatalog, s
       return attempt;
     });
   }
+  function publishAttempt(workspace,eventId,attempt) {
+    const {result:_reply,recovered:_recovered,...record}=attempt;
+    put('slack-preview-attempt',workspace,eventId,{...record,published:1});
+  }
   async function process(app,record) {
     const ws=record.workspace;
     const room=boundRoom(app,record);
@@ -318,7 +322,7 @@ export function slackPreview({store, origin, key, apps, propose, pilotCatalog, s
       if(binding(app)?.workspace!==ws)return;
       if(message)core.post(ws,event.threadId,{kind:'agent',id:app.profileId},
         {type:'execution.observation',cause:event.id,text:message},event.id);
-      put('slack-preview-attempt',ws,event.id,{...attempt,published:1});
+      publishAttempt(ws,event.id,attempt);
       await core.deliver(ws,connection,transport);
       return;
     }
@@ -343,7 +347,7 @@ export function slackPreview({store, origin, key, apps, propose, pilotCatalog, s
       : 'This preview has reached its daily reply limit. Please try again tomorrow.';
     core.post(ws,event.threadId,{kind:'agent',id:app.profileId},{type:'execution.observation',cause:event.id,text,
       ...(confirmed?{evidence:[{kind:'provider-receipt',ref:'model-'+saved.receiptSha256.slice(0,24),sha256:saved.receiptSha256}]}:{})},event.id);
-    put('slack-preview-attempt',ws,event.id,{...attempt,published:1});
+    publishAttempt(ws,event.id,attempt);
     await core.deliver(ws,connection,transport);
   }
   let active;

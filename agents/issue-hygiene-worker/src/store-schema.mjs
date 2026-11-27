@@ -3,6 +3,11 @@ export const schema=`
       kind TEXT NOT NULL, scope TEXT NOT NULL, id TEXT NOT NULL, value TEXT NOT NULL,
       PRIMARY KEY(kind,scope,id)
     ) STRICT;
+    CREATE INDEX IF NOT EXISTS slack_preview_usage_window ON entity (
+      json_extract(value,'$.app'),
+      json_extract(value,'$.team'),
+      CAST(json_extract(value,'$.created') AS INTEGER)
+    ) WHERE kind='slack-preview-attempt';
     CREATE TABLE IF NOT EXISTS event (
       seq INTEGER PRIMARY KEY AUTOINCREMENT, workspace TEXT NOT NULL, thread TEXT NOT NULL,
       id TEXT UNIQUE NOT NULL, source TEXT NOT NULL, occurrence TEXT NOT NULL,

@@ -20,7 +20,8 @@ export function verifySlackRequest(raw, headers, signingSecret, now = Date.now()
     && typeof signature === 'string' && /^v0=[0-9a-f]{64}$/.test(signature), 'invalid-signature');
   const expected = createHmac('sha256', secret).update(`v0:${timestamp}:`).update(raw).digest('hex');
   requireValue(timingSafeEqual(Buffer.from(expected), Buffer.from(signature.slice(3))), 'invalid-signature');
-  try { return JSON.parse(raw.toString('utf8')); } catch { requireValue(false, 'invalid-json'); }
+  try { return JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(raw)); }
+  catch { requireValue(false, 'invalid-json'); }
 }
 
 export function slackEvent(payload, config) {
